@@ -61,13 +61,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Test direct launch, in-place upgrade and preview isolation on Android 17
+      - name: Start a disposable Android 17 emulator
+        timeout-minutes: 9
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           image='system-images;android-37.2;google_apis_ps16k;x86_64'
-          sdkmanager "emulator" "platform-tools" "$image"
+          timeout -k 15s 5m sdkmanager "emulator" "platform-tools" "$image"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/track-meat-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           avd="$ANDROID_AVD_HOME/trackmeat17.avd"
@@ -81,10 +82,10 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd trackmeat17 -port 5554 -no-window -no-audio -no-boot-anim \
             -gpu lavapipe -no-snapshot -accel on -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-          for i in {1..150}; do
+          trap 'timeout 8s adb emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..80}; do
             if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
-            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            if [[ "$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
             sleep 3
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
@@ -97,8 +98,17 @@ jobs:
           for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
             adb shell settings put global "$setting" 0
           done
+          trap - EXIT
+      - name: Verify clean install, upgrade and independent launch with a preview
+        timeout-minutes: 7
+        env:
+          ANDROID_SERIAL: emulator-5554
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          trap 'timeout 8s adb emu kill >/dev/null 2>&1 || true' EXIT
           unzip -p fixture/track-meat-android-preview.apk assets/demo.ods | cmp - examples/demo.ods
-          bash distribution/verify-launch.sh deliver/track-meat.apk fixture/track-meat-android-preview.apk
+          timeout -k 15s 6m bash distribution/verify-launch.sh deliver/track-meat.apk fixture/track-meat-android-preview.apk
       - uses: actions/upload-artifact@v4
         with:
           name: verified-android
@@ -125,6 +135,12 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           version=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging track-meat.apk | sed -n "s/^package: .*versionName='\\([^']*\\)'.*/\\1/p")
           [[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          if gh release view "android-$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release download "android-$version" --repo "$GITHUB_REPOSITORY" -p track-meat.apk -D "$RUNNER_TEMP/published"
+            cmp track-meat.apk "$RUNNER_TEMP/published/track-meat.apk"
+            echo "Identical signed release already published."
+            exit 0
+          fi
           gh release create "android-$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Track Meat for Android 17 · $version" \
             --notes 'Track Meat opens directly with the A3 icon. Install track-meat.apk. Signed builds from 2.4.13 onward update in place.
