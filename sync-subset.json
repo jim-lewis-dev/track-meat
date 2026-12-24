@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "install": ["install.py", "--unattended"],
+  "verify": ["install.py", "--verify"]
+}
