@@ -1,6 +1,10 @@
 # Track Meat for Android
 
-Install the APK from the repository's [GitHub Releases](https://github.com/jim-lewis-dev/track-meat/releases). Select the Android preview, download **track-meat-android-preview.apk**, and open it on your phone. If Android asks, allow installation from the browser or file manager you used. The preview supports Android 17 (API 37) on 64-bit ARM and x86 devices. Open **Track Meat** from the launcher.
+Download **track-meat.apk** from [GitHub Releases](https://github.com/jim-lewis-dev/track-meat/releases) to a 64-bit ARM or x86 phone running Android 17 (API 37). Open the download and choose **Install**. If Android asks, allow installation from the browser or file manager you used.
+
+**Already using Track Meat preview 10, 11 or 12?** Keep it installed. Those releases used temporary signing keys. The signed version has its own Android package and installs alongside the preview. You’ll see two icons. The new icon opens your existing preview by default, keeping its workbooks and pairing. To tidy your home screen, remove only the old shortcut. Uninstalling a preview erases its private data.
+
+To run the new app itself, long-press the new icon and tap **Choose app → New app**. It has separate storage. Save a copy of any local workbooks from the preview first, or finish syncing the preview with your desktop and turn off its sync before pairing the new app. To go back, select **Choose app → Existing preview**. Without a preview, the new app opens directly.
 
 <img src="../docs/screenshots/android-scorecard.png" width="280" alt="Track Meat scorecard on a phone"> <img src="../docs/screenshots/android-test-log.png" width="280" alt="Test log with Latest Result and Latest Score columns">
 
@@ -37,7 +41,7 @@ If a previous Meat Pilot Android preview holds your only copy of a workout, open
 
 ## Build and test
 
-From the repository root with JDK 17, Gradle 9.3.1, Android SDK 37 and Python 3.13 installed:
+From the repository root with JDK 17, Gradle 9.3.1, Android SDK 37 and Python 3.13 installed, run these commands on a disposable emulator. The debug app uses the release package name with a test certificate.
 
 ```sh
 gradle -p android assembleDebug
@@ -45,4 +49,19 @@ adb install -r android/build/outputs/apk/debug/*.apk
 gradle -p android connectedDebugAndroidTest
 ```
 
-The device tests exercise all six screens, both Test log headings, Android document-provider edits, and the lifecycle of a shared phone copy. The cross-device test pairs a Linux peer with an Android emulator and checks the ODS values on both. It exercises offline logging, same-entry corrections in both directions, preservation of an independent note, and catch-up when you reopen the app after leaving it. The Android preview GitHub Actions workflow builds the APK, runs the tests on an Android 17 emulator, verifies the APK signature and can publish a prerelease. The downloadable release includes a SHA-256 checksum.
+The device tests exercise all six screens, both Test log headings, Android document-provider edits, and the lifecycle of a shared phone copy. The cross-device test pairs a Linux peer with an Android emulator and checks the ODS values on both. It exercises offline logging, same-entry corrections in both directions, preservation of an independent note, and catch-up when you reopen the app after leaving it. The Android preview workflow on main produces an unsigned release artifact only after tests pass.
+
+## Sign and publish an update
+
+Keep the package name `dev.jimlewis.trackmeat.stable` and the original private signing backup. Increase both version fields in `android/build.gradle` for every release. Download the `track-meat-unsigned` artifact from the successful main run, extract it outside the repository, and verify its checksum. Restore the original credentials in a private directory outside the checkout. Never commit the keystore or password.
+
+Set `ANDROID_BUILD_TOOLS` to the Android SDK build-tools directory and `KEYDIR` to the private directory. From the repository root, use the build run ID and its full commit SHA.
+
+```sh
+(cd "$ARTIFACT" && sha256sum -c SHA256SUMS.txt)
+bash android/sign-apk.sh "$ARTIFACT/track-meat-unsigned.apk" "$KEYDIR" "$ARTIFACT/track-meat.apk"
+bash distribution/prepare.sh "$RUN_ID" "$SOURCE_SHA" "$ARTIFACT/track-meat-unsigned.apk" "$ARTIFACT/track-meat.apk"
+git add distribution/release.txt distribution/signature.patch
+```
+
+Commit the two public distribution files and push to main. The release workflow reconstructs the signed APK from that exact unsigned artifact and the public signature patch. It verifies both checksums, the signing certificate in `android/certificate.sha256`, package, release mode and icon, then exercises the signed APK on Android 17 before publication. The APK and its SHA-256 checksum are attached to the release. If the key is unavailable, recover it from the private backup before publishing another build.
