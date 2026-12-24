@@ -1,10 +1,16 @@
 # Track Meat for Android
 
-Download **track-meat.apk** from [GitHub Releases](https://github.com/jim-lewis-dev/track-meat/releases) to a 64-bit ARM or x86 phone running Android 17 (API 37). Open the download and choose **Install**. If Android asks, allow installation from the browser or file manager you used.
+[Download Track Meat for Android 17](https://github.com/jim-lewis-dev/track-meat/releases/latest/download/track-meat.apk) on a 64-bit ARM or x86 phone. Open the APK and choose **Install** or **Update**. Track Meat opens its own workbook directly.
 
-**Already using Track Meat preview 10, 11 or 12?** Keep it installed. Those releases used temporary signing keys. The signed version has its own Android package and installs alongside the preview. You’ll see two icons. The new icon opens your existing preview by default, keeping its workbooks and pairing. To tidy your home screen, remove only the old shortcut. Uninstalling a preview erases its private data.
+## Move from a preview once
 
-To run the new app itself, long-press the new icon and tap **Choose app → New app**. It has separate storage. Save a copy of any local workbooks from the preview first, or finish syncing the preview with your desktop and turn off its sync before pairing the new app. To go back, select **Choose app → Existing preview**. Without a preview, the new app opens directly.
+The preview used a temporary signing key. Android treats the signed app as a separate installation. Your old phone workbooks and device pairings stay with the preview. **Keep the preview until you have checked your history in the new app.**
+
+1. In the preview, use **Workbook → Save a copy** to save each log in **Documents**. Check **Workbook → Device sync → Phone copies** for other logs you need. For a shared log, first use **Sync now** with the desktop app open, check the latest entries on your computer and turn off sync in the preview.
+2. Install the APK above. On the first screen, tap **Open workbook** to choose the saved ODS. For a log already shared from your computer, use **Device sync** instead, pair the phone once with that computer and select **Find shared workbooks → Join workbook**. Keep the exported ODS as a backup.
+3. Check the latest and earlier entries for every workbook. Once they are safe, you can uninstall the old preview. Check the version in Android's **App info** first. Remove only the version marked **preview**.
+
+If you already used the signed 2.4.13 app, update it in place. If you used its icon to open a preview, your data still belongs to that preview. Follow the steps above. Future signed releases use the same app ID and certificate.
 
 <img src="../docs/screenshots/android-scorecard.png" width="280" alt="Track Meat scorecard on a phone"> <img src="../docs/screenshots/android-test-log.png" width="280" alt="Test log with Latest Result and Latest Score columns">
 

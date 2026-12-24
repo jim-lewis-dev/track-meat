@@ -205,6 +205,14 @@
     else if(window.TMAnalysis)perform(()=>window.TMAnalysis.render(session.page,app));
   }
   function drawScorecard(){
+    const state=session.state;
+    if (state.initial_workbook && state.observations.length===0) {
+      main.append(card(el("h2",{},"Already have a training log?"),
+        el("p",{class:"muted"},"Open a saved ODS file, or use Device sync to join your desktop workbook."),
+        el("div",{class:"actions"},
+          button("Open workbook",()=>fileAction("open"),"primary"),
+          button("Device sync",()=>window.TMPeer.open()))));
+    }
     const s=session.state.snapshot;
     const data=session.state.timeline || [];
     const eligible=data.map(r=>r.overall).filter(Number.isFinite);

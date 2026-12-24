@@ -183,7 +183,8 @@ final class DocumentStore {
         JSONObject result = run(local, method, payload);
         if (result.optBoolean("ok") && uri() != null && !before.equals(digest(local))) reconcile();
         if ("state".equals(method) && result.optBoolean("ok")) {
-            result.getJSONObject("data").put("file_name", name());
+            result.getJSONObject("data").put("file_name", name())
+                .put("initial_workbook", !prefs.contains("file") && !prefs.contains("peerPath"));
         }
         return result;
     }

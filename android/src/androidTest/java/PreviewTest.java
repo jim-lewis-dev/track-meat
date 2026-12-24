@@ -131,8 +131,28 @@ public class PreviewTest {
             assertEquals(replica.getCanonicalPath(),new File(reopened.activePath()).getCanonicalPath());
             reopened.open(source);
             assertEquals(0,ok(reopened.call("state","{}")).getJSONArray("observations").length());
-            reopened.open(exported);
-            assertEquals(1,ok(reopened.call("state","{}")).getJSONArray("observations").length());
+            // Save a copy in the preview, then open that ODS in a fresh session.
+            DocumentStore moved = new DocumentStore(ctx);
+            moved.openFromPicker(exported,true);
+            JSONObject imported=ok(moved.call("state","{}"));
+            assertFalse(imported.getBoolean("initial_workbook"));
+            assertEquals(1,imported.getJSONArray("observations").length());
+            assertEquals(4,imported.getJSONArray("observations").getJSONObject(0).getInt("value"));
+            JSONObject later=new JSONObject(row.toString()).put("timestamp","2025-10-02 09:10:11").put("value",7);
+            ok(moved.call("save",new JSONObject().put("record",later).toString()));
+            moved.demo();
+            new DocumentStore(ctx).openFromPicker(exported,true);
+            reopened=new DocumentStore(ctx);
+            assertEquals(exported,reopened.uri());
+            JSONArray entries=ok(reopened.call("state","{}")).getJSONArray("observations");
+            assertEquals(2,entries.length());
+            java.util.Map<String,Integer> results=new java.util.HashMap<>();
+            for (int i=0;i<entries.length();i++) {
+                JSONObject entry=entries.getJSONObject(i);
+                results.put(entry.getString("timestamp"),entry.getInt("value"));
+            }
+            assertEquals(Integer.valueOf(4),results.get("2025-10-01 10:30:31"));
+            assertEquals(Integer.valueOf(7),results.get("2025-10-02 09:10:11"));
             PeerSession.get(ctx).submit("open_copy",new JSONObject().put("key",replica.getCanonicalPath()),reopened)
                 .get(20,TimeUnit.SECONDS);
             assertEquals(1,ok(reopened.call("state","{}")).getJSONArray("observations").length());

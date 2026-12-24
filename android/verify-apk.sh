@@ -15,7 +15,12 @@ fi
 "$ANDROID_BUILD_TOOLS/zipalign" -c -P 16 4 "$apk"
 badging=$("$ANDROID_BUILD_TOOLS/aapt2" dump badging "$apk")
 grep -q "^package: name='dev.jimlewis.trackmeat.stable' " <<< "$badging"
-grep -q "^launchable-activity: name='dev.jimlewis.trackmeat.LauncherActivity'" <<< "$badging"
+if [[ ${2:-} == --installed && $(sha256sum "$apk" | cut -d' ' -f1) == ecefc5060de37ec66de021d4f46af6911f1cd9dd3debbbdc8679973b877e4bf6 ]]; then
+    # Only the exact published 2.4.13 APK used a different entry point.
+    echo "Verified 2.4.13 upgrade fixture"
+else
+    grep -Fq "launchable-activity: name='dev.jimlewis.trackmeat.MainActivity'" <<< "$badging"
+fi
 if grep -q "^application-debuggable" <<< "$badging"; then
     echo 'Debug build rejected.' >&2
     exit 1
