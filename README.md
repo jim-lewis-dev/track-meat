@@ -33,7 +33,7 @@ If you already used a later desktop version that saved directly into a workbook,
 
 **Keep your current preview installed.** Previews 10, 11 and 12 used different temporary signing keys. They cannot replace one another safely. The signed release installs alongside them. Its new icon opens your existing preview by default, so you can keep using the same log and pairing. You can remove the old home-screen shortcut without uninstalling the preview.
 
-1. On a 64-bit Android 17 phone, look for **track-meat.apk** in [GitHub Releases](https://github.com/jim-lewis-dev/track-meat/releases). Open the download and choose **Install**. If the new icon opens your existing paired log, you are done.
+1. On a 64-bit Android 17 phone, download [track-meat.apk](https://github.com/jim-lewis-dev/track-meat/releases/latest/download/track-meat.apk). Open the download and choose **Install**. If the new icon opens your existing paired log, you are done.
 2. Put the phone and computer on the same Wi-Fi. With your training log open on the desktop, choose **File → Device sync → Pair devices**. On the phone open **Track Meat → Workbook → Device sync → Turn on device sync**, allow local-network access, and tap **Pair a device**.
 3. Select the other device on either screen. Compare the numbers and approve the request on the receiving device.
 4. On the desktop’s **Workbooks** tab, click **Share this workbook**. On the phone tap **Find shared workbooks → Join workbook** next to your desktop log. The joined log opens automatically. Check the same result in **Test log** on the phone.

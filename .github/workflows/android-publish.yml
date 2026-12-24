@@ -6,6 +6,7 @@ on:
     paths:
       - 'distribution/release.txt'
       - 'distribution/verify-launch.sh'
+      - 'distribution/check-update.sh'
       - '.github/workflows/android-publish.yml'
 
 permissions:
@@ -38,7 +39,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$source_commit" \
             '.head_sha==$sha and .conclusion=="success" and .head_branch=="main" and .path==".github/workflows/android-preview.yml"'
           git merge-base --is-ancestor "$source_commit" HEAD
-          git diff --exit-code "$source_commit" HEAD -- android app examples tests/peer_fixture.py .github/workflows/android-preview.yml ':(exclude)android/README.md' ':(exclude)android/sign-apk.sh'
+          git diff --exit-code "$source_commit" HEAD -- android app examples tests/peer_fixture.py .github/workflows/android-preview.yml
           gh run download "$run" -n track-meat-unsigned -D unsigned
           mkdir -p deliver
           mv unsigned/track-meat-unsigned.apk deliver/app.apk
@@ -52,6 +53,7 @@ jobs:
           unzip -p deliver/track-meat.apk "$icon" > "$RUNNER_TEMP/icon.png"
           java distribution/VerifyIcon.java app/track-meat.png "$RUNNER_TEMP/icon.png"
           (cd deliver && sha256sum track-meat.apk > SHA256SUMS.txt)
+          bash distribution/check-update.sh deliver/track-meat.apk
           gh release download android-2.4.10-preview -p track-meat-android-preview.apk -D fixture
           echo "35877652afa4561e677ae616a0cf5f14a84e014cb1889f86874869a4ca837f9b  fixture/track-meat-android-preview.apk" | sha256sum -c -
       - name: Enable emulator acceleration

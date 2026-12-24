@@ -27,6 +27,18 @@ open_icon
 wait_for_app "$stable/$old.MainActivity"
 adb shell am force-stop "$stable"
 adb shell pm clear "$stable"
+if [[ -f fixture/track-meat.apk ]]; then
+    # On subsequent releases exercise a real in-place upgrade as well.
+    adb uninstall "$stable"
+    adb install fixture/track-meat.apk
+    open_icon
+    wait_for_app "$stable/$old.MainActivity"
+    adb install -r "$1"
+    open_icon
+    wait_for_app "$stable/$old.MainActivity"
+    adb shell am force-stop "$stable"
+    adb shell pm clear "$stable"
+fi
 adb install "$2"
 # Put a sample workbook in the disposable debug preview's own storage.
 adb shell run-as "$old" mkdir -p files
