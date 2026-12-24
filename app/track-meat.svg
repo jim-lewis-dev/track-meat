@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
   <path fill="#16766D" d="M10 0h28q10 0 10 10v28q0 10-10 10H10Q0 48 0 38V10Q0 0 10 0Z"/>
-  <path fill="none" stroke="#fff" stroke-width="4.8" d="m8.5 34 9.2-11 7.2 6.2L37.5 13"/>
-  <path fill="#fff" d="M39.5 10.5H25v4.8h9.7v9.7h4.8Z"/>
+  <!-- The last diagonal and tip share x + y = 54.06433983. -->
+  <path fill="none" stroke="#fff" stroke-width="6" d="M6.25 34.31433983L16 24.56433983 22.75 31.31433983 39 15.06433983"/>
+  <path fill="#fff" d="M42.5 11.56433983h-18.38477631v5.65685425h12.72792206v12.72792206h5.65685425Z"/>
 </svg>
