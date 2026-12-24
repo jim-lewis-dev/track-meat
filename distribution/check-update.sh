@@ -15,13 +15,9 @@ previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --
     .[] | select(.draft == false and .prerelease == false)
     | select(.tag_name | test("^android-[0-9]+[.][0-9]+[.][0-9]+$"))
     | select(any(.assets[]; .name == "track-meat.apk")) | .tag_name' | sed -n '1p')
-if [[ -z $previous ]]; then
-    [[ $current == 8 ]] || { echo "Missing previous signed Track Meat release" >&2; exit 1; }
-    echo "First stable Track Meat release"
-    exit 0
-fi
+[[ -n $previous ]] || { echo "Missing previous signed Track Meat release" >&2; exit 1; }
 gh release download "$previous" -p track-meat.apk -D fixture
-bash android/verify-apk.sh fixture/track-meat.apk
+bash android/verify-apk.sh fixture/track-meat.apk --installed
 last=$(code fixture/track-meat.apk)
 (( current > last )) || { echo "Increase versionCode above $last before publishing." >&2; exit 1; }
 echo "Checking upgrade from $previous ($last) to version code $current"
