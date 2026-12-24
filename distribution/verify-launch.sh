@@ -21,8 +21,14 @@ fi
 intent=(-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$stable")
 open_app() {
     # Let Android resolve each version's real launcher, including 2.4.13.
+    local resolved
+    resolved=$(adb shell cmd package resolve-activity --brief "${intent[@]}" | tr -d '\r' | tail -n 1)
+    echo "Resolved launcher: $resolved"
+    [[ $resolved == "$main" || ( ${1:-} == previous && $resolved == "$stable/$old.LauncherActivity" ) ]]
+    # Android's home screen launches the resolved component explicitly. A
+    # package-only intent can be filtered after force-stop without DEFAULT.
     adb shell am force-stop "$stable"
-    adb shell am start -W "${intent[@]}"
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$resolved"
     for i in {1..40}; do
         if adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity:' | grep -F "$main" >/dev/null; then
             echo "Foreground activity verified: $main"
@@ -33,13 +39,6 @@ open_app() {
     adb shell dumpsys activity activities | grep 'ResumedActivity' || true
     adb logcat -d -b crash -t 100
     exit 1
-}
-open_candidate() {
-    local resolved
-    resolved=$(adb shell cmd package resolve-activity --brief "${intent[@]}" | tr -d '\r')
-    echo "$resolved"
-    grep -Fx "$main" <<< "$resolved" >/dev/null
-    open_app
 }
 preview_unchanged() {
     adb exec-out run-as "$old" cat files/retained.ods | cmp - examples/demo.ods
@@ -86,18 +85,18 @@ PYUI
 
 echo "Clean install"
 adb install "$candidate"
-open_candidate
+open_app candidate
 screen expect "Open workbook"
 adb uninstall "$stable"
 
 echo "Upgrade the previous signed release in place"
 adb install "$previous"
-open_app
+open_app previous
 screen tap "Workbook( and settings| *[▾▼])?"
 screen tap "Open demo"
 screen expect "demo[.]ods"
 adb install -r "$candidate"
-open_candidate
+open_app candidate
 screen expect "demo[.]ods"
 echo "Signed upgrade retained the chosen workbook"
 adb uninstall "$stable"
@@ -108,6 +107,6 @@ adb shell run-as "$old" mkdir -p files
 adb shell -T run-as "$old" tee files/retained.ods < examples/demo.ods > /dev/null
 preview_unchanged
 adb install "$candidate"
-open_candidate
+open_app candidate
 screen expect "Open workbook"
 preview_unchanged
