@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <path fill="#16766D" d="M10 0h28q10 0 10 10v28q0 10-10 10H10Q0 48 0 38V10Q0 0 10 0Z"/>
+  <!-- B · last diagonal passes through the tip at x + y = 54.5. -->
+  <path fill="none" stroke="#fff" stroke-width="6" d="M8.30761185 33.19238816L16.92893219 24.57106781 23.42893219 31.07106781 38.3137085 16.1862915"/>
+  <path fill="#fff" d="M41.8137085 12.6862915h-18.38477631v5.65685425h12.72792206v12.72792206h5.65685425Z"/>
+</svg>

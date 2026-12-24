@@ -11,14 +11,13 @@ android {
         applicationId 'dev.jimlewis.trackmeat.stable'
         minSdk 37
         targetSdk 37
-        versionCode 9
-        versionName '2.4.14'
+        versionCode 10
+        versionName '2.4.15'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/meat-assets').get().asFile
-    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/meat-res').get().asFile
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -39,11 +38,7 @@ def demoAssets = tasks.register('copyDemoWorkbook', Sync) {
     from '../examples/demo.ods'
     into layout.buildDirectory.dir('generated/meat-assets')
 }
-def iconResources = tasks.register('copyLauncherIcon', Sync) {
-    from('../app/track-meat.png') { rename { 'track_meat.png' } }
-    into layout.buildDirectory.dir('generated/meat-res/drawable-nodpi')
-}
-tasks.named('preBuild').configure { dependsOn demoAssets, iconResources }
+tasks.named('preBuild').configure { dependsOn demoAssets }
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
