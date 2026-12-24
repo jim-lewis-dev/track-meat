@@ -31,7 +31,9 @@ If you already used a later desktop version that saved directly into a workbook,
 
 ## Install on Android and sync the imported log
 
-1. On a 64-bit Android 17 phone, download the [Track Meat Android installer](https://github.com/jim-lewis-dev/track-meat/releases/download/android-2.4.10-preview/track-meat-android-preview.apk). Open the download and choose **Install**. If Android prompts, allow that browser or file manager to install the APK.
+**Upgrading from preview 10 or 11?** Preview 12 uses a different signing key. Open each phone workbook you want to keep and choose **Workbook → Save a copy**. Save the ODS file in **Documents** and verify it opens. Then uninstall the old preview, which erases the app’s private copies. After installing preview 12, open your saved workbook or pair again and join the desktop workbook.
+
+1. On a 64-bit Android 17 phone, download the [Track Meat Android installer](https://github.com/jim-lewis-dev/track-meat/releases/download/android-2.4.12-preview/track-meat-android-preview.apk). Open the download and choose **Install**. If Android prompts, allow that browser or file manager to install the APK.
 2. Put the phone and computer on the same Wi-Fi. With your training log open on the desktop, choose **File → Device sync → Pair devices**. On the phone open **Track Meat → Workbook → Device sync → Turn on device sync**, allow local-network access, and tap **Pair a device**.
 3. Select the other device on either screen. Compare the numbers and approve the request on the receiving device.
 4. On the desktop’s **Workbooks** tab, click **Share this workbook**. On the phone tap **Find shared workbooks → Join workbook** next to your desktop log. The joined log opens automatically. Check the same result in **Test log** on the phone.
