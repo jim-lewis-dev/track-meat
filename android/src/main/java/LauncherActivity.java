@@ -49,18 +49,25 @@ public final class LauncherActivity extends Activity {
     }
 
     private void launch(boolean preview) {
+        SharedPreferences prefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        // Persist a changed choice before starting another activity.
+        if (preview != prefs.getBoolean("preview", true)) {
+            prefs.edit().putBoolean("preview", preview).commit();
+        }
         if (preview) {
             // Use the same task as the original launcher. Never forward caller data or grants.
             Intent intent = Intent.makeMainActivity(new ComponentName(PREVIEW, PREVIEW + ".MainActivity"));
-            intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            // Give the preview its own task. Otherwise Android can retain it as the
+            // root of the new icon's task even after switching to the new app.
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             try {
                 startActivity(intent);
             } catch (ActivityNotFoundException | SecurityException unavailable) {
                 preview = false;
+                prefs.edit().putBoolean("preview", false).commit();
             }
         }
         if (!preview) startActivity(new Intent(this, MainActivity.class));
-        getSharedPreferences("launcher", MODE_PRIVATE).edit().putBoolean("preview", preview).apply();
         finish();
     }
 }
