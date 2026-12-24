@@ -20,6 +20,9 @@ if grep -Fx -e "package:$stable" -e "package:$old" <<< "$packages"; then
     exit 1
 fi
 
+# Prevent a display timeout between the multi-step installation checks.
+run_adb shell svc power stayon true
+run_adb shell settings put system screen_off_timeout 900000
 intent=(-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$stable")
 open_app() {
     # Let Android resolve each version's real launcher, including 2.4.13.
@@ -29,8 +32,7 @@ open_app() {
     [[ $resolved == "$main" || ( ${1:-} == previous && $resolved == "$stable/$old.LauncherActivity" ) ]]
     # Android's home screen launches the resolved component explicitly. A
     # package-only intent can be filtered after force-stop without DEFAULT.
-    run_adb shell am force-stop "$stable"
-    run_adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$resolved"
+    run_adb shell am start -W -f 0x10200000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$resolved"
     for i in {1..40}; do
         if run_adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity:' | grep -F "$main" >/dev/null; then
             echo "Foreground activity verified: $main"
@@ -40,6 +42,8 @@ open_app() {
     done
     run_adb shell dumpsys activity activities | grep 'ResumedActivity' || true
     run_adb logcat -d -b crash -t 100
+    run_adb logcat -d -b events | grep -E 'trackmeat|wm_task_removed|wm_resume_activity' | tail -70 || true
+    run_adb shell dumpsys activity exit-info "$stable" | head -70 || true
     exit 1
 }
 preview_unchanged() {
@@ -97,7 +101,13 @@ open_app previous
 screen tap "Workbook( and settings| *[▾▼])?"
 screen tap "Open demo"
 screen expect "demo[.]ods"
+# Close the previous build before Android replaces its task and activity.
+# Let the package manager and home screen finish processing the update
+# before opening the workbook. Never clear application storage here.
+run_adb shell input keyevent KEYCODE_HOME
+run_adb shell am force-stop "$stable"
 run_adb install -r "$candidate"
+sleep 6
 open_app candidate
 screen expect "demo[.]ods"
 echo "Signed upgrade retained the chosen workbook"
