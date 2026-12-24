@@ -10,3 +10,12 @@ __pycache__/
 *.sqlite*
 *.db
 *.xlsx
+*.p12
+*.jks
+*.keystore
+*.apk
+*.idsig
+store-pass
+local.properties
+.gradle/
+android/build/

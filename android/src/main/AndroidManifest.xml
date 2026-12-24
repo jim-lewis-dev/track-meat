@@ -2,12 +2,16 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <queries><package android:name="dev.jimlewis.trackmeat" /></queries>
     <application android:label="Track Meat" android:icon="@drawable/track_meat"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
-        <activity android:name="dev.jimlewis.trackmeat.MainActivity" android:exported="true"
+        <activity android:name="dev.jimlewis.trackmeat.MainActivity" android:exported="false"
             android:configChanges="keyboardHidden|orientation|screenSize|screenLayout"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name="dev.jimlewis.trackmeat.LauncherActivity" android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

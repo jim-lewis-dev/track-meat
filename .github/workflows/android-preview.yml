@@ -29,7 +29,7 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Assemble phone APK and device tests
-        run: gradle -p android assembleDebug assembleDebugAndroidTest --stacktrace
+        run: gradle -p android assembleDebug assembleDebugAndroidTest assembleRelease --stacktrace
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -73,7 +73,7 @@ jobs:
           done
           adb install -r -t android/build/outputs/apk/debug/*.apk
           adb install -r -t android/build/outputs/apk/androidTest/debug/*.apk
-          apk_package=dev.jimlewis.trackmeat
+          apk_package=dev.jimlewis.trackmeat.stable
           adb shell pm grant "$apk_package" android.permission.ACCESS_LOCAL_NETWORK
           adb forward tcp:47631 tcp:47631
           fixture_dir="$(mktemp -d)"
@@ -97,16 +97,15 @@ jobs:
           for screenshot in android-scorecard.png android-test-log.png; do
             adb pull "/sdcard/Android/data/$apk_package/files/$screenshot" "preview/$screenshot"
           done
-      - name: Check and name the installable APK
+      - name: Prepare the tested build for offline signing
         run: |
           set -eu
-          cp "$(find android/build/outputs/apk/debug -name '*.apk' -print -quit)" preview/track-meat-android-preview.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose preview/track-meat-android-preview.apk
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 preview/track-meat-android-preview.apk
-          cd preview && sha256sum track-meat-android-preview.apk > SHA256SUMS.txt
+          cp "$(find android/build/outputs/apk/release -name '*-unsigned.apk' -print -quit)" preview/track-meat-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 preview/track-meat-unsigned.apk
+          cd preview && sha256sum track-meat-unsigned.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: track-meat-preview
+          name: track-meat-unsigned
           path: preview/
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -115,24 +114,3 @@ jobs:
           path: |
             android/build/reports/androidTests/
             android/build/outputs/androidTest-results/
-  release:
-    needs: android
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Publish Android preview')
-    permissions:
-      contents: write
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: track-meat-preview
-          path: preview
-      - name: Publish tested APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: android-2.4.${{ github.run_number }}-preview
-        run: |
-          assets=(preview/track-meat-android-preview.apk preview/SHA256SUMS.txt preview/android-scorecard.png preview/android-test-log.png)
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Track Meat for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
-            --notes "Install track-meat-android-preview.apk on a 64-bit Android 17 phone. Open your existing workbook in Track Meat on the desktop, then pair through Device sync on both devices. Share the workbook on the desktop and select Find shared workbooks > Join workbook on the phone. Both apps sync automatically when open on the same local network, with the latest edit winning for each field." \
-            "${assets[@]}"

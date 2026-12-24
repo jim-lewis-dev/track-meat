@@ -1,0 +1,8 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="choose-app" android:shortcutShortLabel="@string/choose_app"
+        android:icon="@drawable/track_meat">
+        <intent android:action="dev.jimlewis.trackmeat.stable.CHOOSE"
+            android:targetPackage="dev.jimlewis.trackmeat.stable"
+            android:targetClass="dev.jimlewis.trackmeat.LauncherActivity" />
+    </shortcut>
+</shortcuts>
