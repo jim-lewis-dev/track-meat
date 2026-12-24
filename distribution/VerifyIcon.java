@@ -17,6 +17,6 @@ class VerifyIcon {
                     throw new IllegalArgumentException("Different icon pixel at " + x + "," + y);
             }
         }
-        System.out.println("All visible pixels and alpha values match the desktop icon.");
+        System.out.println("All visible pixels and alpha values match the Android launcher resource.");
     }
 }

@@ -51,7 +51,7 @@ jobs:
           bash android/verify-apk.sh deliver/track-meat.apk
           icon=$("$ANDROID_BUILD_TOOLS/aapt2" dump badging deliver/track-meat.apk | sed -n "s/^application: .*icon='\\([^']*\\)'.*/\\1/p")
           unzip -p deliver/track-meat.apk "$icon" > "$RUNNER_TEMP/icon.png"
-          java distribution/VerifyIcon.java app/track-meat.png "$RUNNER_TEMP/icon.png"
+          java distribution/VerifyIcon.java android/src/main/res/drawable-nodpi/track_meat.png "$RUNNER_TEMP/icon.png"
           (cd deliver && sha256sum track-meat.apk > SHA256SUMS.txt)
           bash distribution/check-update.sh deliver/track-meat.apk
           gh release download android-2.4.10-preview -p track-meat-android-preview.apk -D fixture
@@ -143,7 +143,7 @@ jobs:
           fi
           gh release create "android-$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Track Meat for Android 17 · $version" \
-            --notes 'Track Meat opens directly with the A3 icon. Install track-meat.apk. Signed builds from 2.4.13 onward update in place.
+            --notes 'Install track-meat.apk. If you have Track Meat 2.4.13 or later, choose Update to keep your workbooks and device pairings.
 
           Moving from a preview? First use Workbook → Save a copy for each log in Documents. For a shared log, sync and verify your latest entries on the desktop, then turn off sync in the preview. Open the saved ODS in the new app, or use Device sync to pair once and join the existing desktop workbook. Check your history before removing the preview.' \
             track-meat.apk SHA256SUMS.txt
