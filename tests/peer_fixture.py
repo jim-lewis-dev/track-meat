@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from peer_service import open_service
 from workbook import Workbook
 
-PACKAGE = "dev.jimlewis.trackmeat"
+PACKAGE = "dev.jimlewis.trackmeat.stable"
 BOOK_NAME = "Interop training.ods"
 BASELINE = "2026-01-01 08:05:10"
 GYM = "2026-01-02 07:21:37"
