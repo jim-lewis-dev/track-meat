@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 "$ANDROID_BUILD_TOOLS/zipalign" -P 16 -f 4 "$input" "$tmp/aligned.apk"
 "$ANDROID_BUILD_TOOLS/apksigner" sign --ks "$keydir/track-meat.p12" --ks-key-alias track-meat \
-    --ks-pass "file:$keydir/store-pass" --key-pass "file:$keydir/store-pass" \
+    --ks-pass "file:$keydir/store-pass" \
     --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
     --v4-signing-enabled false --out "$tmp/signed.apk" "$tmp/aligned.apk"
 bash "$root/verify-apk.sh" "$tmp/signed.apk"

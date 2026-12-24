@@ -1,0 +1,128 @@
+name: Signed Android release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'distribution/release.txt'
+      - 'distribution/verify-launch.sh'
+      - '.github/workflows/android-publish.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify source, signed APK, icon and preview fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t release < distribution/release.txt
+          run="${release[0]}"
+          source_commit="${release[1]}"
+          [[ $run =~ ^[0-9]+$ && $source_commit =~ ^[0-9a-f]{40}$ ]]
+          [[ ${release[2]} =~ ^[0-9a-f]{64}$ && ${release[3]} =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$source_commit" \
+            '.head_sha==$sha and .conclusion=="success" and .head_branch=="main" and .path==".github/workflows/android-preview.yml"'
+          git merge-base --is-ancestor "$source_commit" HEAD
+          git diff --exit-code "$source_commit" HEAD -- android app examples tests/peer_fixture.py .github/workflows/android-preview.yml ':(exclude)android/README.md' ':(exclude)android/sign-apk.sh'
+          gh run download "$run" -n track-meat-unsigned -D unsigned
+          mkdir -p deliver
+          mv unsigned/track-meat-unsigned.apk deliver/app.apk
+          echo "${release[2]}  deliver/app.apk" | sha256sum -c -
+          git apply --binary --directory=deliver distribution/signature.patch
+          mv deliver/app.apk deliver/track-meat.apk
+          echo "${release[3]}  deliver/track-meat.apk" | sha256sum -c -
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          bash android/verify-apk.sh deliver/track-meat.apk
+          icon=$("$ANDROID_BUILD_TOOLS/aapt2" dump badging deliver/track-meat.apk | sed -n "s/^application: .*icon='\\([^']*\\)'.*/\\1/p")
+          unzip -p deliver/track-meat.apk "$icon" > "$RUNNER_TEMP/icon.png"
+          java distribution/VerifyIcon.java app/track-meat.png "$RUNNER_TEMP/icon.png"
+          (cd deliver && sha256sum track-meat.apk > SHA256SUMS.txt)
+          gh release download android-2.4.10-preview -p track-meat-android-preview.apk -D fixture
+          echo "35877652afa4561e677ae616a0cf5f14a84e014cb1889f86874869a4ca837f9b  fixture/track-meat-android-preview.apk" | sha256sum -c -
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test clean install, existing preview, reinstall and app selection on Android 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          image='system-images;android-37.2;google_apis_ps16k;x86_64'
+          sdkmanager "emulator" "platform-tools" "$image"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/track-meat-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$ANDROID_AVD_HOME/trackmeat17.avd"
+          printf 'no\n' | avdmanager create avd --force --name trackmeat17 --path "$avd" --package "$image" --device pixel_6
+          test -s "$avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-37.2\n' "$avd" > "$ANDROID_AVD_HOME/trackmeat17.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          df -h "$avd"
+          mkdir -p preview
+          export ANDROID_SERIAL=emulator-5554
+          "$ANDROID_HOME/emulator/emulator" -avd trackmeat17 -port 5554 -no-window -no-audio -no-boot-anim \
+            -gpu lavapipe -no-snapshot -accel on -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..150}; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 37
+          adb shell getprop ro.build.version.release
+          adb shell getconf PAGE_SIZE
+          adb shell input keyevent 82
+          adb shell wm size 1080x2340
+          adb shell wm density 480
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$setting" 0
+          done
+          bash distribution/verify-launch.sh deliver/track-meat.apk fixture/track-meat-android-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-android
+          path: deliver/
+          if-no-files-found: error
+
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-android
+          path: deliver
+      - name: Publish the verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd deliver
+          sha256sum -c SHA256SUMS.txt
+          version=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging track-meat.apk | sed -n "s/^package: .*versionName='\\([^']*\\)'.*/\\1/p")
+          [[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh release create "android-$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Track Meat for Android 17 · $version" \
+            --notes 'Install track-meat.apk. Keep any existing Track Meat preview installed. The new icon opens that preview by default to preserve its local data and pairing. Long-press the new icon and tap **Choose app** to switch. The two installations have separate storage. New installs open the full app directly.' \
+            track-meat.apk SHA256SUMS.txt
