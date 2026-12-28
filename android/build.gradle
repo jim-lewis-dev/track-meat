@@ -1,7 +1,39 @@
-plugins {
-    id 'com.android.application' version '9.1.1'
-    id 'com.chaquo.python' version '17.1.0'
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    configurations.classpath {
+        // Reject previews even if Maven marks them as releases. Recheck on every build.
+        resolutionStrategy.cacheDynamicVersionsFor 0, 'seconds'
+        resolutionStrategy.componentSelection {
+            all { selection ->
+                def module = selection.candidate
+                if (['com.android.tools.build:gradle', 'com.chaquo.python:gradle'].contains(module.group + ':' + module.module)
+                        && !(module.version ==~ /[0-9]+(\.[0-9]+)+/)) {
+                    selection.reject('Stable releases only')
+                }
+            }
+        }
+        // AGP 9.2 and later need Gradle 9.4.1 or newer. The CI runner uses 9.3.1.
+        resolutionStrategy.componentSelection {
+            withModule('com.android.tools.build:gradle') { selection ->
+                def v = selection.candidate.version.tokenize('.')
+                if (v.size() >= 2 && v[1].isInteger() && v[1].toInteger() >= 2 &&
+                        org.gradle.util.GradleVersion.current() < org.gradle.util.GradleVersion.version('9.4.1')) {
+                    selection.reject('Needs newer Gradle')
+                }
+            }
+        }
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.+'
+        classpath 'com.chaquo.python:gradle:+'
+    }
 }
+
+apply plugin: 'com.android.application'
+apply plugin: 'com.chaquo.python'
 
 android {
     namespace 'dev.jimlewis.trackmeat'
@@ -40,12 +72,15 @@ def demoAssets = tasks.register('copyDemoWorkbook', Sync) {
 }
 tasks.named('preBuild').configure { dependsOn demoAssets }
 
-// Google Maven also labels pre-release builds as releases.
 configurations.configureEach {
+    // Reject previews even if Maven marks them as releases. Recheck on every build.
+    resolutionStrategy.cacheDynamicVersionsFor 0, 'seconds'
     resolutionStrategy.componentSelection {
-        withModule('androidx.webkit:webkit') { selection ->
-            if (!(selection.candidate.version ==~ /[0-9]+(\.[0-9]+)+/)) {
-                selection.reject('Use a stable WebKit release')
+        all { selection ->
+            def module = selection.candidate
+            if (['androidx.webkit:webkit', 'androidx.test.ext:junit', 'androidx.test:runner', 'androidx.test:core', 'androidx.test:rules'].contains(module.group + ':' + module.module)
+                    && !(module.version ==~ /[0-9]+(\.[0-9]+)+/)) {
+                selection.reject('Stable releases only')
             }
         }
     }
@@ -53,8 +88,8 @@ configurations.configureEach {
 
 dependencies {
     implementation 'androidx.webkit:webkit:+'
-    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
-    androidTestImplementation 'androidx.test:runner:1.6.2'
-    androidTestImplementation 'androidx.test:core:1.6.1'
-    androidTestImplementation 'androidx.test:rules:1.6.1'
+    androidTestImplementation 'androidx.test.ext:junit:+'
+    androidTestImplementation 'androidx.test:runner:+'
+    androidTestImplementation 'androidx.test:core:+'
+    androidTestImplementation 'androidx.test:rules:+'
 }
